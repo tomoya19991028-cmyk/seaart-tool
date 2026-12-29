@@ -31,6 +31,10 @@ function characterSearchAliases(value,aliases=[]){return [...new Set([...aliases
 function characterSearchText(row){return [row.name||row.label||'',row.value||row.tag||'',row.group||row.work||'',...characterSearchAliases(row.value||row.tag,row.aliases||[])].join(' ')}
 for(const row of [...environmentAdditions.places,...environmentAdditions.states])if(!catalog.background.some(x=>x.id===row.id||x.value===row.value))catalog.background.push(JSON.parse(JSON.stringify(row)));
 for(const [color,name]of itemColorPalette.filter(r=>r[0]))if(!catalog.lighting.some(x=>x.id==='env-light-'+color||x.value===color+' lighting'))catalog.lighting.push({id:'env-light-'+color,name:name+'の光',value:color+' lighting',group:'光の色',lightingColor:color});
+
+itemColorPalette.push(['navy blue','ネイビー','#283c68'],['sky blue','空色','#82ccfa'],['turquoise','ターコイズ','#29b5bd'],['mint green','ミント','#8fe3c7'],['emerald green','エメラルド','#129377'],['olive green','オリーブ','#818b54'],['lime green','ライム','#add458'],['cream','クリーム','#fcebc0'],['beige','ベージュ','#d6b99e'],['coral pink','コーラル','#f08774'],['light pink','桜色','#ffd2e0'],['magenta','マゼンタ','#d3398e'],['burgundy','ワイン','#8a2a49'],['lavender','ラベンダー','#b4a1ea'],['indigo','藍色','#42449f'],['charcoal gray','墨色','#424855'],['copper','銅色','#bc754e']);
+
+
 for(const [i,c]of personSpecificDefinitions.candidates.entries()){if(c.source.startsWith('catalog:')){const field=c.source.slice(8);if(!catalog[field].some(x=>x.id==='person-specific-'+i||x.value===c.value))catalog[field].push({id:'person-specific-'+i,name:c.name,value:c.value,group:c.group})}else{const field=c.source.slice(7);for(const store of [detailBuiltin[field],detailOptions[field].options])if(!store.some(x=>x[0]===c.value))store.push([c.value,c.name,c.group])}}
 
 for(const [value,parts]of Object.entries(personSpecificDefinitions.outfitSets))outfitSets[value]={...parts};

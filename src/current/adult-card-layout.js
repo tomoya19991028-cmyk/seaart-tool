@@ -122,7 +122,7 @@
     if(!others.some(function(item){return item.id===session.adult[field]}))session.adult[field]='';
     select.value=session.adult[field]||'';
     select.onchange=function(){session.adult[field]=select.value;dirty();const card=document.querySelector('[data-adult-card="sexualInteraction"]');if(card)updateManagedSummary(card,'sexualInteraction',interactionTitle,session.person);renderPersonChoiceDialog()};
-    label.append(select);root.prepend(label);
+    label.append(select);cardPanels.partner(root,label);
   };
 
   if(window.appReady){try{renderAdultDashboard(true)}catch(error){console.warn('成人向けカードの再構成に失敗しました',error)}}

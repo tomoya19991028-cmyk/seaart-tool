@@ -181,12 +181,12 @@ function waOpenPersonPose(personId,id){
 function waDraw(root,p,session,ctx){
  root.classList.add('waEditor');root.replaceChildren();const weapons=waWeapons(p);
  if(session.weaponTarget===undefined&&weapons.length===1)session.weaponTarget=weapons[0].id;
- paField(root,'対象武器',[['','武器を選んでください'],...weapons.map(w=>[w.id,waWeaponName(w.id)])],session.weaponTarget||'',v=>{session.weaponTarget=v;delete session.carryId;delete session.useId;ctx.redraw()},'weaponOwner');
+ if(weapons.length)paField(root,'対象武器',[['','武器を選んでください'],...weapons.map(w=>[w.id,waWeaponName(w.id)])],session.weaponTarget||'',v=>{session.weaponTarget=v;delete session.carryId;delete session.useId;ctx.redraw()},'weaponOwner');
  const missing=paRows(p).filter(a=>waRef(a)&&!weapons.some(w=>w.id===waRef(a).id));
  for(const a of missing){const line=node('div',undefined,'paWarning');line.append(node('span',waWeaponName(waRef(a).id)+'：'+paName(a)+'（対象武器不在）'),paButton('× 動作を解除',()=>waEdit(ctx,()=>waDrop(p,a.id))));root.append(line)}
- if(!weapons.length){root.append(node('p','先に武器タブで使う武器を選んでください。','paNotice'),paButton('武器を選ぶ',ctx.selectWeapons));waDrawLegacy(root,p,session,ctx);return}
+ if(!weapons.length){sxUi.emptyWeapon(root,ctx);waDrawLegacy(root,p,session,ctx);return}
  const value=session.weaponTarget;if(!weapons.some(w=>w.id===value)){root.append(node('p','対象武器を選択してください。解除した武器は自動で付け替えません。','paNotice'));waDrawLegacy(root,p,session,ctx);return}
- root.append(node('h3',waWeaponName(value)));
+ root.append(node('h3',waWeaponName(value),'sxWeaponName'));
  if(!Object.hasOwn(waBuiltinFamilies,value)||waBuiltinFamilies[value]==='other')paField(root,'武器の系統（任意）',[['','未分類（汎用）'],...Object.entries(waFamilies).map(([k,v])=>[k,v[1]])],p.weaponFamilies?.[value]||'',family=>waEdit(ctx,()=>{p.weaponFamilies??={};if(family)p.weaponFamilies[value]=family;else delete p.weaponFamilies[value]}),'weaponFamily');
  for(const role of ['carry','use']){
   const area=node('section',undefined,'waSection');area.dataset.weaponRole=role;area.append(node('h3',role==='carry'?'携帯・持ち方':'使用動作'));const rows=waFor(p,value,role);
@@ -195,7 +195,7 @@ function waDraw(root,p,session,ctx){
   if(rows.length)paField(area,'編集する'+(role==='carry'?'携帯状態':'動作'),[['','新しく追加'],...rows.map((a,i)=>[a.id,(i+1)+'. '+paSummary(a,p)])],a?.id||'',id=>{session[role+'Id']=id;ctx.redraw()},role+'Instance');
   paField(area,role==='carry'?'持ち方を選ぶ':'使い方を選ぶ',[['','指定なし'],...waChoices(p,value,role).map(d=>[d.id,d.name])],a?.weaponAction||'',id=>{if(!id){if(a)waEdit(ctx,()=>waDrop(p,a.id));return}waRequest(root,p,session,ctx,value,id,a?.id||'')},role+'Preset');
   if(a){if(a.weaponAction)waDrawActionFields(area,a,p,ctx);else area.append(node('p','既存ポーズです。この動作IDだけを編集します。','paNotice'));
-   area.append(paButton('ポーズでこの動作を編集',()=>ctx.openPose(a.id)),paButton('× この指定を解除',()=>waEdit(ctx,()=>waDrop(p,a.id))));
+   area.append(paButton('ポーズでこの動作を編集',()=>ctx.openPose(a.id)),paButton('× この指定を解除',()=>waEdit(ctx,()=>waDrop(p,a.id)),'secondary sxDanger'));
   }
   if(role==='use'&&rows.length>1)area.append(node('p','同じ武器に複数の動作があります。上の「編集する動作」で対象を切り替えてください。','paWarning'));
   root.append(area);

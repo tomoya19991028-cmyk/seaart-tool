@@ -113,7 +113,7 @@
       dirty();
     };
     wrap.append(label,input,node('small',soundTab?'複数入力は「、」または改行で区切れます。':'複数の英語タグはカンマ区切りで入力できます。','hint'));
-    root.append(wrap);
+    cardPanels.free(session,root,wrap,input,field,soundTab);
     return result;
   };
 

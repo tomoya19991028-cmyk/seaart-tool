@@ -12,10 +12,10 @@ renderSimpleTarget=function(){
 // Original mode IDs, selected colors, and click handlers remain on the same nodes.
 const crPreviousPalette=renderColorPalette;
 renderColorPalette=function(){
- const result=crPreviousPalette.apply(this,arguments),modes=$('colorPaletteModes'),kind=paletteContext?.kind;modes.dataset.paletteKind=kind||'';if(kind!=='hair')return result;
+ const result=crPreviousPalette.apply(this,arguments),modes=$('colorPaletteModes'),kind=paletteContext?.kind;modes.dataset.paletteKind=kind||'';if(kind!=='hair'){if(paletteContext)sxUi.colors(paletteContext);return result}
  const rows=[...structuralBuiltin.hairMode,...structuralPresetCustom.hairMode],buttons=[...modes.children],short={single:'単色',two:'2色',mesh:'メッシュ',inner:'インナー',streak:'ハイライト',tips:'毛先',ombre:'グラデ',split:'左右分け',roots:'根元'};
  buttons.forEach((button,i)=>{const value=rows[i]?.[0];button.title=button.textContent;button.setAttribute('aria-label',button.textContent);button.dataset.paletteMode=value||'';if(short[value])button.textContent=short[value]});
- const count=Math.ceil(buttons.length/2);modes.replaceChildren();for(const batch of [buttons.slice(0,count),buttons.slice(count)]){if(!batch.length)continue;const row=node('div',undefined,'paletteModeRow');row.style.setProperty('--mode-columns',String(batch.length));row.append(...batch);modes.append(row)}return result;
+ const count=Math.ceil(buttons.length/2);modes.replaceChildren();for(const batch of [buttons.slice(0,count),buttons.slice(count)]){if(!batch.length)continue;const row=node('div',undefined,'paletteModeRow');row.style.setProperty('--mode-columns',String(batch.length));row.append(...batch);modes.append(row)}sxUi.colors(paletteContext);return result;
 };
 // The existing character-specific toggle is shared by every person Picker.
 // Move that button instead of copying its state or creating another filter.

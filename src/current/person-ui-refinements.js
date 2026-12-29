@@ -9,8 +9,9 @@ function spDraw(){
  const picker=activePersonPicker,root=$('personChoiceChoices'),selectedValues=asList(picker.getValues()),kind='person:'+picker.title,q=$('personChoiceSearch').value.normalize('NFKC').toLowerCase().trim();root.replaceChildren();$('personChoiceDialog').dataset.skinPalette='true';
  $('personChoiceFilters').hidden=true;$('personSortOpen').hidden=true;personLegacyControls.hidden=true;personCharacterControls.hidden=true;personRoleHint.hidden=true;adultAuditLegacyControl.hidden=true;
  const groups=node('div',undefined,'skinPaletteGroups');groups.setAttribute('role','tablist');groups.setAttribute('aria-label','肌色パレットの分類');
- for(const [key,name]of [['all','すべて'],['自然な肌','自然な肌'],['ファンタジー','幻想色'],['白・灰・黒','白・灰・黒']]){const b=paButton(name,()=>{spView=key;spDraw()});b.dataset.skinGroup=key;b.setAttribute('role','tab');b.setAttribute('aria-selected',String(spView===key));b.classList.toggle('active',spView===key);groups.append(b)}root.append(groups);
- root.append(node('p','肌色は1色を選びます。色見本は目安です。光・モデル・画風によって実際の色は変わります。質感や模様は「肌の状態」「身体的特徴」で設定できます。','skinPaletteHelp'));
+ for(const [key,name]of [['all','すべて'],['自然な肌','自然な肌'],['ファンタジー','幻想色'],['白・灰・黒','白・灰・黒']]){const b=paButton(name,()=>{spView=key;spDraw();root.scrollTop=0});b.dataset.skinGroup=key;b.setAttribute('role','tab');b.setAttribute('aria-selected',String(spView===key));b.classList.toggle('active',spView===key);groups.append(b)}root.append(groups);
+ const info=node('details',undefined,'skinPaletteHelp');
+ info.append(node('summary','肌色は1色まで。色見本について'),node('p','光やモデルによって実際の色は変わります。質感や模様は「肌の状態」「身体的特徴」で設定できます。'));root.append(info);
  const allRows=spRows(),profile=picker.actorEditor?.profile||picker.context?.profile||profiles[picker.ownerId],transient=!!picker.actorEditor;
  function changed(){picker.refresh();updatePersonBadges();if(transient)creatureHumanEditorMark();else dirty();renderPersonChoiceDialog()}
  function choose(value){if(!transient)saveUndo('肌色を選択');picker.setValues([value]);usageRemember(kind,value);changed()}

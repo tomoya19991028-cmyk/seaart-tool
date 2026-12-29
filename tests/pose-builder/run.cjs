@@ -8,6 +8,7 @@ async function seed(p){await p.evaluate(()=>{
 })}
 const open=p=>p.evaluate(()=>$('profiles').querySelector('[data-picker-source="catalog:pose"]').pickerApi.open());
 const actionTab=p=>p.locator('[data-pose-tab="action"]').click();
+const showPoses=(p,key='selected')=>p.locator('#personQuickTabs [data-quick="'+key+'"]').click();
 const field=(p,k)=>p.locator('#personChoiceChoices [data-pose-field="'+k+'"]');
 const profile=p=>p.evaluate(()=>hCanonical(profiles['original-pose-ui']));
 const disk=p=>p.evaluate(()=>hCanonical({working:captureWorking(),favorites,promptHistory,namespace:actorFormStorageKeys}));
@@ -25,8 +26,8 @@ const disk=p=>p.evaluate(()=>hCanonical({working:captureWorking(),favorites,prom
    const before=await disk(p),output=await p.locator('#positive').inputValue(),control=await pageFor(browser,server.url,{storageState:await c.context.storageState()});let definitions;
    try{definitions=await control.page.evaluate(()=>hCanonical({catalog,detailBuiltin,outfitSets,poseDefinitions:[...paDefinitions],paParts,paBody}));assert.deepEqual(control.errors,[])}finally{await control.context.close()}
    overrides['index.html']=fs.readFileSync(path.join(root,'index.html'));await p.reload();await p.waitForFunction(()=>appReady&&actorFormStorageReady);
-   assert.equal(await disk(p),before);assert.equal(await p.locator('#positive').inputValue(),output);assert.equal(await p.evaluate(()=>hCanonical({catalog,detailBuiltin,outfitSets,poseDefinitions:[...paDefinitions],paParts,paBody})),definitions);
-   await open(p);assert.equal(await p.locator('[data-pose-card]').count(),4);assert.match(await p.locator('[data-pose-base-section]').innerText(),/2件保持/);assert.equal(await disk(p),before,'opening editor never reduces saved poses');assert.deepEqual(c.errors,[]);
+   assert.equal(await disk(p),before);assert.equal(await p.locator('#positive').inputValue(),output);require('../selection-ui/upgrade-definitions.cjs')(definitions,await p.evaluate(()=>hCanonical({catalog,detailBuiltin,outfitSets,poseDefinitions:[...paDefinitions],paParts,paBody})));
+   await open(p);await showPoses(p);assert.equal(await p.locator('[data-pose-card]').count(),4);await showPoses(p,'all');assert.match(await p.locator('[data-pose-base-section]').innerText(),/2件保持/);assert.equal(await disk(p),before,'opening editor never reduces saved poses');assert.deepEqual(c.errors,[]);
    return {baseline,oldToOldHydrationControl:true,multipleBasesAndIDsRetained:true,weightsColorsGroupsOpaqueData:true,outputFavoritesHistoryAndDefinitions:true};
    }finally{delete overrides['index.html'];await c.context.close()}
   });
@@ -45,15 +46,15 @@ const disk=p=>p.evaluate(()=>hCanonical({working:captureWorking(),favorites,prom
   await s.test('cards-edit-left-right-targets-duplicate-independently-remove-and-undo',()=>fresh('cards',async p=>{
    await open(p);await p.locator('[data-pose-add="touch"]').click();await field(p,'movingPart').selectOption('right-hand');await p.locator('[data-pose-target-kind="body"]').click();await field(p,'target').selectOption({label:'自分の髪'});
    const original=await p.evaluate(()=>profiles['original-pose-ui'].poseActions[0]);await actionTab(p);
-   const card=p.locator('[data-pose-card="'+original.id+'"]');assert.match(await card.innerText(),/右手 → 自分の髪/);await card.locator('[data-pose-duplicate]').click();
+   await showPoses(p);const card=p.locator('[data-pose-card="'+original.id+'"]');assert.match(await card.innerText(),/右手 → 自分の髪/);await card.locator('[data-pose-duplicate]').click();
    await field(p,'movingPart').selectOption('left-hand');await field(p,'target').selectOption({label:'自分の額'});
    const rows=await p.evaluate(()=>profiles['original-pose-ui'].poseActions);assert.equal(rows.length,2);assert.notEqual(rows[0].id,rows[1].id);assert.equal(rows[0].movingPart,'right-hand');assert.equal(rows[0].target.id,'hair');assert.equal(rows[1].movingPart,'left-hand');assert.equal(rows[1].target.id,'forehead');
-   const before=await profile(p);await actionTab(p);await p.locator('[data-pose-remove="'+original.id+'"]').click();assert.equal(await p.evaluate(()=>profiles['original-pose-ui'].poseActions[0].id),rows[1].id);
+   const before=await profile(p);await actionTab(p);await showPoses(p);await p.locator('[data-pose-remove="'+original.id+'"]').click();assert.equal(await p.evaluate(()=>profiles['original-pose-ui'].poseActions[0].id),rows[1].id);
    await p.evaluate(()=>$('undoOpen').click());assert.equal(await profile(p),before);return {independentIDs:true,leftRightAndTargetEditing:true,removeAndUndo:true};
   }));
   await s.test('explicit-base-duplication-is-kept-and-changing-one-never-deletes-another-saved-base',()=>fresh('multiple',async p=>{
-   await open(p);await p.locator('[data-pose-base="stand"]').click();const first=await p.evaluate(()=>profiles['original-pose-ui'].poseActions[0]);await p.locator('[data-pose-duplicate="'+first.id+'"]').click();
-   const duplicate=await p.evaluate(()=>profiles['original-pose-ui'].poseActions[1]);await actionTab(p);await p.locator('[data-pose-base="kneel"]').click();
+   await open(p);await p.locator('[data-pose-base="stand"]').click();const first=await p.evaluate(()=>profiles['original-pose-ui'].poseActions[0]);await showPoses(p);await p.locator('[data-pose-duplicate="'+first.id+'"]').click();
+   const duplicate=await p.evaluate(()=>profiles['original-pose-ui'].poseActions[1]);await actionTab(p);await showPoses(p,'all');await p.locator('[data-pose-base="kneel"]').click();
    const actions=await p.evaluate(()=>profiles['original-pose-ui'].poseActions);assert.equal(actions.length,2);assert.deepEqual(actions[0],first);assert.equal(actions[1].id,duplicate.id);assert.equal(actions[1].action,'kneel');assert.equal(actions[1].movingPart,'knees');assert.match(await p.locator('[data-pose-base-section]').innerText(),/2件保持/);
    const before=await profile(p);await p.locator('[data-pose-base="stand"]').click();assert.equal(await profile(p),before,'selecting an existing base opens it without adding or replacing data');return {explicitDuplicatesSupported:true,activeRecordOnlyChanged:true,noAutoDeletion:true};
   }));
@@ -72,7 +73,7 @@ const disk=p=>p.evaluate(()=>hCanonical({working:captureWorking(),favorites,prom
    await p.evaluate(()=>{for(const d of document.querySelectorAll('dialog[open]'))d.close();$('generate').click();$('favoriteName').value='新ポーズの保存';$('saveFavorite').click();if(!persist())throw Error('save failed');clearTimeout(workingSaveTimer)});
    const before=await profile(p),output=await p.locator('#positive').inputValue();assert.match(output,/sitting/);assert.match(output,/left hand/);await p.reload();await p.waitForFunction(()=>appReady&&actorFormStorageReady);assert.equal(await profile(p),before);assert.equal(await p.locator('#positive').inputValue(),output);
    const result=await p.evaluate(()=>{const w=JSON.parse(JSON.stringify(captureWorking()));profiles['original-pose-ui'].poseActions=[];restoreWorking(w);return {profile:hCanonical(profiles['original-pose-ui']),favorite:favorites.some(f=>f.name==='新ポーズの保存'),history:promptHistory.length,version:profiles['original-pose-ui'].poseActionsVersion}});assert.equal(result.profile,before);assert(result.favorite&&result.history>0);
-   await open(p);assert.equal(await p.locator('[data-pose-card]').count(),2);return {sameProfileAndIDs:true,outputRetained:true,namedSaveAndHistory:true,workingJSON:true};
+   await open(p);await showPoses(p);assert.equal(await p.locator('[data-pose-card]').count(),2);return {sameProfileAndIDs:true,outputRetained:true,namedSaveAndHistory:true,workingJSON:true};
   }));
   await s.test('pose-controls-fit-mobile-desktop-landscape-and-enlarged-text-with-reachable-close',async()=>{
    const evidence=[];for(const viewport of [{width:320,height:640},{width:393,height:800},{width:430,height:800},{width:844,height:390},{width:1024,height:900}])for(const large of [false,true]){
@@ -81,6 +82,9 @@ const disk=p=>p.evaluate(()=>hCanonical({working:captureWorking(),favorites,prom
      if(large)await p.locator('#personChoiceDialog').evaluate(d=>{for(const e of d.querySelectorAll('.paCardActions>button,.paActionGrid button,.paRelated>summary,#poseComposeTabs>button'))e.style.setProperty('font-size','18px','important')});
      const metrics=await p.locator('#personChoiceDialog').evaluate(d=>{const frame=d.getBoundingClientRect(),close=d.querySelector('[data-selection-close]').getBoundingClientRect();const controls=[...d.querySelectorAll('.paCardActions>button,.paActionGrid button,.paRelated>summary,#poseComposeTabs>button')].filter(e=>e.checkVisibility()).map(e=>{const r=e.getBoundingClientRect(),p=e.parentElement.getBoundingClientRect();return {name:e.textContent,left:r.left,right:r.right,width:r.width,height:r.height,fits:r.left>=Math.max(frame.left,p.left)-1&&r.right<=Math.min(frame.right,p.right)+1,textFits:e.scrollWidth<=e.clientWidth+2&&e.scrollHeight<=e.clientHeight+2}});return {left:frame.left,right:frame.right,clientWidth:d.clientWidth,scrollWidth:d.scrollWidth,close:{top:close.top,bottom:close.bottom,right:close.right},controls}});
      await p.screenshot({path:path.join(s.out,'pose-'+viewport.width+'x'+viewport.height+(large?'-large':'')+'.png')});assert(metrics.left>=-1&&metrics.right<=viewport.width+1);assert(metrics.scrollWidth<=metrics.clientWidth+2);assert(metrics.close.top>=0&&metrics.close.bottom<=viewport.height+1);assert(metrics.controls.every(c=>c.fits&&c.textFits&&c.width>=43),'controls fit '+JSON.stringify(metrics.controls.filter(c=>!c.fits||!c.textFits||c.width<43)));
+     await showPoses(p);
+     if(large)await p.locator('.paCardActions>button').evaluateAll(buttons=>buttons.forEach(e=>e.style.setProperty('font-size','18px','important')));
+     assert(await p.locator('.paCardActions>button').evaluateAll(buttons=>buttons.length>=4&&buttons.every(b=>b.checkVisibility()&&b.clientWidth>=41&&b.scrollWidth<=b.clientWidth+2)));
      await p.locator('[data-pose-edit="view-touch"]').click();assert(await field(p,'movingPart').isVisible());await p.locator('#personChoiceClose').click();assert(!(await p.locator('#personChoiceDialog').isVisible()));evidence.push({viewport,largeText:large,controls:metrics.controls.length});
     },{viewport,isMobile:viewport.width<850,hasTouch:viewport.width<850});
    }return {cases:evidence,physicalDevice:false};

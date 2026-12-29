@@ -5,7 +5,7 @@ if(fs.existsSync(out))throw Error('Use a new evidence directory: '+out);
 fs.mkdirSync(out,{recursive:true});
 const executions=[],before=hash(fs.readFileSync(path.join(root,'index.html')));
 let failed=false;
-for(const name of ['quality','features','matrix','regressions','access','compatibility','ui','pwa']){
+for(const name of ['quality','features','scene-action','matrix','regressions','access','compatibility','ui','pwa']){
  const script='tests/v44-audit/'+name+'.cjs',startUTC=new Date().toISOString(),dir=path.join(out,name);
  const log=fs.openSync(path.join(out,name+'.log'),'w');
  console.log('Running',name);

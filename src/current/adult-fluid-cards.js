@@ -146,10 +146,16 @@
       }
     }
     const adult=adultScene.people[person.id]||{};
+    const fluidParts=[];
     for(const field of ['fluidType','fluidState','fluidTarget']){
-      for(const value of asList(adult[field]))
-        items.push(explicitWeight(personOutputValue('adult:'+field,value),profiles[person.id]?.itemWeights?.['adult:'+field]?.[value]??1));
+      const values=asList(adult[field]);
+      const outputValues=values.map(function(value){
+        return explicitWeight(personOutputValue('adult:'+field,value),profiles[person.id]?.itemWeights?.['adult:'+field]?.[value]??1);
+      }).filter(Boolean);
+      if(field==='fluidTarget'&&outputValues.length>1)fluidParts.push(outputValues.join('・'));
+      else fluidParts.push(...outputValues);
     }
+    if(fluidParts.length)items.push(fluidParts.join(' '));
     return [...new Set(items.filter(Boolean))];
   };
 
@@ -218,7 +224,7 @@
   const priorRefreshAuditCards=refreshAdultAuditCards;
   refreshAdultAuditCards=function(){
     const result=priorRefreshAuditCards.apply(this,arguments);
-    fluidCardSummary();
+    if(!window.__fluidGroupsV1)fluidCardSummary();
     return result;
   };
   const priorRenderAdultDashboard=renderAdultDashboard;
