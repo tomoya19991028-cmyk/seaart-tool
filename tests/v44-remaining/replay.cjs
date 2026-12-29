@@ -38,7 +38,16 @@ Module.prototype._compile=function(s,file){
  // UI Fast uses 38px scalar buttons and retains 44px structure/star controls.
  // The immutable old file's 44px scalar expectation predates this supplied UI.
  if(file.endsWith('/horror-auto/ui.cjs')){
+  // The original 14 head/face features and the new black halo all have visible tags.
+  s=one(s,"assert.equal(await p.locator('.haEnglishTag:visible').count(),14);",
+    `assert.equal(await p.locator('.haCompactRow:not(:has([data-hs-favorite="horror-feature-bp-fallen-crown"])) .haEnglishTag:visible').count(),14);
+     assert.deepEqual(await p.locator('.haCompactRow:has([data-hs-favorite="horror-feature-bp-fallen-crown"]) .haEnglishTag:visible').allTextContents(),['black halo']);`);
   s=one(s,'assert.ok(box.width>=44&&box.height>=44)','assert.ok(box.width>=44&&box.height>=(await el.getAttribute(\'data-ha-structure\')!==null?44:38))');
+ }
+ if(file.endsWith('/horror-auto/contracts.cjs')||file.endsWith('/horror-auto/shared-ui.cjs')){
+  s=one(s,"assert.equal(await p.locator('[data-hs-favorite]').count(),14);",
+    `assert.equal(await p.locator('[data-hs-favorite]:not([data-hs-favorite="horror-feature-bp-fallen-crown"])').count(),14);
+     assert.equal(await p.locator('[data-hs-favorite="horror-feature-bp-fallen-crown"]').count(),1);`);
  }
  if(file.endsWith('/normal-first/pwa.cjs'))s=one(s,"await p.locator('[data-mobile-tab=horror]').click();","await p.evaluate(()=>{showMobileTab('people');setCharacterKind('person');personKey='original-normal-offline';setPersonGroup('features');renderProfiles()});await p.locator('#profiles [data-hn-actor=\"person:original-normal-offline\"] .personLaunch').click();");
  if(file.endsWith('/creature-stage5-remaining-r1.cjs'))s=one(s,"assert.deepEqual(captures.after,captures.before,'starting-main/candidate full text and deep data equality');","fs.writeFileSync(path.join(root,'r1-captures-before-projection.json'),JSON.stringify(captures));const tables="+tableRequire+".pair(captures.before.data,captures.after.data);captures.before.data=tables.before;captures.after.data=tables.after;assert.deepEqual(captures.after,captures.before,'starting-main/candidate full text and declared-data projection equality');");
