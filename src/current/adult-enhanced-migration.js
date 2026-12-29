@@ -664,7 +664,7 @@
   };
   const oldRenderAdult=renderAdult;
   renderAdult=function(){
-    oldRenderAdult();
+    oldRenderAdult.apply(this,arguments);
     addConsent();
   };
 
@@ -730,7 +730,7 @@
       },
       refresh:function(){refreshEnhancedCardSummaries();updatePersonBadges()}
     };
-    return {box:{pickerApi:api},field:'clothingStateTargets.'+state,title:api.title,tab:'対象',ownerId:person.id,refreshCard:api.refresh};
+    return {box:{pickerApi:api},state,field:'clothingStateTargets.'+state,title:api.title,tab:'対象',ownerId:person.id,refreshCard:api.refresh};
   };
   const enhanceCardLaunches=function(){
     document.querySelectorAll('[data-adult-card]').forEach(function(card){
@@ -762,13 +762,13 @@
         };
         entries.push(stateEntry);syncTargets();
         if(!launch)return;
-        launch.onclick=function(){openEnhanced(key,card.querySelector('strong')?.textContent||'衣装の状態',entries,launch,person,adult)};
+        launch.onclick=function(){syncTargets();openEnhanced(key,card.querySelector('strong')?.textContent||'衣装の状態',entries,launch,person,adult)};
         return;
       }
       const entries=boxes.map(function(box){
         const api=box.pickerApi;
         const tab={exposure:'露出',clothingState:'衣装状態',selfAction:'本人の動作',sexualContact:'性的な接触',sexualAct:'性行為'}[key]||key;
-        return {box:box,field:api.source,title:box.dataset.pickerTitle||key,tab:tab,ownerId:person?.id,refreshCard:api.refresh};
+        return {box:box,field:api.source,title:box.dataset.pickerTitle||key,tab:tab,ownerId:person?.id,refreshCard:()=>refreshEnhancedCardSummaries(card)};
       });
       if(!launch||!entries.length||!person)return;
       launch.onclick=function(){openEnhanced(key,card.querySelector('strong')?.textContent||key,entries,launch,person,adult)};
@@ -783,8 +783,8 @@
     expression:'表情',
     scene:'場面・演出'
   };
-  const refreshEnhancedCardSummaries=function(){
-    document.querySelectorAll('[data-adult-card]').forEach(function(card){
+  const refreshEnhancedCardSummaries=function(only){
+    (only?.dataset?.adultCard?[only]:document.querySelectorAll('[data-adult-card]')).forEach(function(card){
       const key=card.dataset.adultCard,title=adultCardTitles[key];if(!title)return;
       const launch=card.querySelector(':scope>.personLaunch');if(!launch)return;
       const person=allPeople().find(x=>x.id===personKey)||allPeople()[0];if(!person)return;
@@ -798,27 +798,19 @@
             selected.remove=function(){delete adult.clothingStateTargets?.[value];drop()};
           }
           entries.push(selected);
-          if(key==='clothingState')for(const target of asList(adult.clothingStateTargets?.[value])){
-            const row=adultClothingOptionsForPerson(person).find(row=>row.value===target);
-            entries.push({name:selected.name+'：'+(row?.name||target),value:target,open:()=>launch.click(),remove:function(){
-              const kept=asList(adult.clothingStateTargets?.[value]).filter(v=>v!==target);
-              if(kept.length)adult.clothingStateTargets[value]=kept;else delete adult.clothingStateTargets[value];
-              refreshEnhancedCardSummaries();updatePersonBadges();dirty();
-            }});
+          if(key==='clothingState'){
+            const links=asList(adult.clothingStateTargets?.[value]);
+            if(links.length){
+             const options=adultClothingOptionsForPerson(person);
+             selected.name+=' → '+links.map(x=>options.find(o=>o.value===x)?.name||x).join('・')
+            }
           }
         }
       }
       renderUnifiedCard(card,launch,title,entries);
     });
   };
-  const renderPersonChoiceBeforeClothingRelation=renderPersonChoiceDialog;
-  renderPersonChoiceDialog=function(){
-    renderPersonChoiceBeforeClothingRelation();
-    const session=adultDisplaySession;
-    if(!session||session.key!=='clothingState'||session.tab!=='対象')return;
-    const root=$('personChoiceChoices'),person=session.person,hasTargets=adultClothingTargetRows(person).length>0,hasStates=asList(session.adult?.clothingState).length>0;
-    root.prepend(node('p',hasTargets?(hasStates?'状態ごとに、通常の「衣装」で選んだ対象を指定します。':'先に「状態」タブで状態を選択してください。'):'先に通常の「衣装」タブで衣装を選択してください。','hint'));
-  };
+
   const renderAdultPartnerSelector=function(root,session){
     if(!root||!session||!['sexualContact','sexualAct'].includes(session.key)||!session.person||!session.adult)return;
     const field=session.key==='sexualContact'?'contactTarget':'sexualActTarget',others=mfAdultPeople(allPeople()).filter(function(person){return person.id!==session.person.id});

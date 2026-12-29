@@ -30,7 +30,7 @@ function mfApplyImportGroups(profile,current,choices){
  const result=afCopy(profile);
  for(const key of choices){if(key==='clothingColors')continue;const part=afCopy(current.groups[key].profile);for(const [field,value]of Object.entries(part))result[field]=['detail','colorWeights','itemWeights'].includes(field)?{...(result[field]||{}),...value}:value;
   if(key==='hairStyle'){result.itemWeights??={};result.itemWeights.hairStyle=afCopy(part.itemWeights?.hairStyle||{})}
-  if(key==='hairColor'||key==='eyeColor'){const kind=key==='hairColor'?'hair':'eye';result.colorWeights??={};result.colorWeights[kind]=afCopy(part.colorWeights?.[kind]||{});if(key==='hairColor'&&part.hairMode==='single')result.hairSecondary='';if(key==='eyeColor'&&part.eyeMode==='same')result.eyeRight=''}
+  if(key==='hairColor'||key==='eyeColor'){const kind=key==='hairColor'?'hair':'eye';result.colorWeights??={};result.colorWeights[kind]=afCopy(part.colorWeights?.[kind]||{});if(key==='hairColor'&&!part.hairTertiary)delete result.hairTertiary;if(key==='hairColor'&&part.hairMode==='single')result.hairSecondary='';if(key==='eyeColor'&&part.eyeMode==='same')result.eyeRight=''}
   if(current.groups[key].kind==='detail'){result.detailCustom??={};result.detailCustom[key]=''}
   if(key==='outfit'){result.outfitExpandedFrom=item('outfit',result.outfit.at(-1))?.value||''}
  }
@@ -40,9 +40,9 @@ function mfApplyImportGroups(profile,current,choices){
 function mfImportPreview(sourceId,mode){
  const a=mfSavedAppearance(sourceId,mode),groups={},excluded=[];
  const weight=v=>{afAssert(individualWeightSteps.includes(Number(v)),'候補の重みが不正です');return Number(v)};
- for(const [key,title,kind,field,slots,modeKey,modes]of [['hairColor','髪色','hair','hairColor',['primary','secondary'],'hairMode',structuralBuiltin.hairMode.map(r=>r[0])],['eyeColor','目の色','eyes','eyeColor',['left','right'],'eyeMode',structuralBuiltin.eyeMode.map(r=>r[0])]]){
-  try{const colors=a[kind];afAssert(modes.includes(colors.mode),'未対応の色モードです');const second=colors.mode!==(kind==='hair'?'single':'same'),values=[colors[slots[0]],...(second?[colors[slots[1]]]:[])];afAssert(values.every(Boolean),'色の指定が不足しています');const rows=values.map(v=>mfResolveCandidate(field,v)),profile={[modeKey]:colors.mode},names=kind==='hair'?['hairPrimary','hairSecondary']:['eyeLeft','eyeRight'];rows.forEach((r,i)=>profile[names[i]]=r.id);
-   const map=a.weights.colorWeights[kind==='hair'?'hair':'eye']||{},w={};for(const [i,slot]of ['primary','secondary'].entries())if(rows[i]&&map[slot]!==undefined)w[slot]=weight(map[slot]);if(Object.keys(w).length)profile.colorWeights={[kind==='hair'?'hair':'eye']:w};groups[key]={title,available:true,label:rows.map(r=>r.name).join('／'),profile};
+ for(const [key,title,kind,field,slots,modeKey,modes]of [['hairColor','髪色','hair','hairColor',['primary','secondary','tertiary'],'hairMode',structuralBuiltin.hairMode.map(r=>r[0])],['eyeColor','目の色','eyes','eyeColor',['left','right'],'eyeMode',structuralBuiltin.eyeMode.map(r=>r[0])]]){
+  try{const colors=a[kind];afAssert(modes.includes(colors.mode),'未対応の色モードです');const second=colors.mode!==(kind==='hair'?'single':'same'),values=[colors[slots[0]],...(second?[colors[slots[1]]]:[]),...(second&&kind==='hair'&&colors.tertiary?[colors.tertiary]:[])];afAssert(values.every(Boolean),'色の指定が不足しています');const rows=values.map(v=>mfResolveCandidate(field,v)),profile={[modeKey]:colors.mode},names=kind==='hair'?['hairPrimary','hairSecondary','hairTertiary']:['eyeLeft','eyeRight'];rows.forEach((r,i)=>profile[names[i]]=r.id);
+   const map=a.weights.colorWeights[kind==='hair'?'hair':'eye']||{},w={};for(const [i,slot]of ['primary','secondary','tertiary'].entries())if(rows[i]&&map[slot]!==undefined)w[slot]=weight(map[slot]);if(Object.keys(w).length)profile.colorWeights={[kind==='hair'?'hair':'eye']:w};groups[key]={title,available:true,label:rows.map(r=>r.name).join('／'),profile};
   }catch(error){groups[key]={title,available:false,label:error.message,profile:{}}}
  }
  const styles=[],styleWeights={};for(const value of a.hairStyle)try{const row=mfResolveCandidate('hairStyle',value),v=a.weights.itemWeights.hairStyle?.[value];if(v!==undefined)styleWeights[value]=weight(v);styles.push(row)}catch{excluded.push('髪型：対応を確認できない候補')}
@@ -84,7 +84,7 @@ function mfReimportPerson(preview,choices,id,targetSignature){
 // Only general appearance participates in a motif draft's source dependency.
 function mfHorrorAppearanceDependency(ref){
  const id=ref.startsWith('person:')?ref.slice(7):null;if(!id||!mfIsMotif(id))return null;
- const p=profiles[id]||{},keys=['hairColor','hairPrimary','hairSecondary','hairMode','eyeColor','eyeLeft','eyeRight','eyeMode','hairStyle','outfit','outfitExpandedFrom','detail','detailCustom','itemWeights','itemColors','colorWeights'];
+ const p=profiles[id]||{},keys=['hairColor','hairPrimary','hairSecondary','hairTertiary','hairMode','eyeColor','eyeLeft','eyeRight','eyeMode','hairStyle','outfit','outfitExpandedFrom','detail','detailCustom','itemWeights','itemColors','colorWeights'];
  return Object.fromEntries(keys.filter(k=>p[k]!==undefined).map(k=>[k,afCopy(p[k])]));
 }
 for(const kind of ['normal','manga']){const original=kind==='normal'?generate:generateManga,guard=function(...args){mfValidateWorking(captureWorking(),afValidateExtensions(actorExtensions),{mainMaintenance});return original.apply(this,args)};if(kind==='normal')generate=guard;else generateManga=guard}
@@ -94,7 +94,7 @@ function closeMotifPersonImport(){const d=$('motifPersonImport'),trigger=mfImpor
 function mfImportChoices(){return [...$('motifPersonImportBody').querySelectorAll('[data-motif-import]:checked')].map(x=>x.dataset.motifImport)}
 function mfExistingImportLabel(profile,key,group){
  if(group.kind==='detail')return asList(profile.detail?.[key]).map(v=>detailOptions[key].options.find(r=>r[0]===v)?.[1]||v).join('／');
- if(key==='hairColor')return [profile.hairPrimary||profile.hairColor,...(profile.hairMode&&profile.hairMode!=='single'?[profile.hairSecondary]:[])].filter(Boolean).map(id=>item('hairColor',id)?.name||id).join('／');
+ if(key==='hairColor')return [profile.hairPrimary||profile.hairColor,...(profile.hairMode&&profile.hairMode!=='single'?[profile.hairSecondary,slThird(profile)?.id]:[])].filter(Boolean).map(id=>item('hairColor',id)?.name||id).join('／');
  if(key==='eyeColor')return [profile.eyeLeft||profile.eyeColor,...(profile.eyeMode==='odd'?[profile.eyeRight]:[])].filter(Boolean).map(id=>item('eyeColor',id)?.name||id).join('／');
  return asList(profile[key]).map(id=>item(key,id)?.name||id).join('／');
 }

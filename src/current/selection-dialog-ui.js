@@ -130,7 +130,7 @@ function selectionUIStylesFor(root){
 }
 function selectionUIEligible(dialog){
  const root=dialog.getRootNode();
- return (root===document||root.host?.id==='simpleMangaTool')&&(selectionUIIds.has(dialog.id)||dialog.classList.contains('candidateDialog')||dialog.classList.contains('finishSettingsSheet')||root.host?.id==='simpleMangaTool'&&dialog.matches('.option-editor')&&dialog.querySelector('.palette-grid,.palette-types,.wardrobe-editor'));
+ return (root===document||root.host?.id==='simpleMangaTool')&&(selectionUIIds.has(dialog.id)||dialog.classList.contains('sxSpatial')||dialog.classList.contains('candidateDialog')||dialog.classList.contains('finishSettingsSheet')||root.host?.id==='simpleMangaTool'&&dialog.matches('.option-editor')&&dialog.querySelector('.palette-grid,.palette-types,.wardrobe-editor'));
 }
 // Read live native state rather than counting only currently visible search results.
 function selectionUICount(dialog){
@@ -142,9 +142,9 @@ function selectionUICount(dialog){
   if(dialog.id==='sceneChoiceDialog')return asList(scene[activeSceneField]).length;
   if(dialog.id==='simpleSelectionDialog'&&simpleActive){
    if(simpleActive.key==='weapon'&&simpleActive.section==='装備・動作')return null;
-   return simpleRows(simpleActive.key).filter(r=>r.section===simpleActive.section&&simplePicked(r)).length;
+   return cxSimpleAll().length;
   }
-  if(dialog.id==='colorPaletteDialog'&&paletteContext){const {kind,p}=paletteContext;return [0,...(paletteVisibleSecond(p,kind)?[1]:[])].filter(slot=>!!paletteValue(p,kind,slot)).length}
+  if(dialog.id==='colorPaletteDialog'&&paletteContext){const {kind,p}=paletteContext;return [0,1,2].slice(0,slHairSlots(p,kind)).filter(slot=>!!paletteValue(p,kind,slot)).length}
   if(dialog.id==='backgroundDesignDialog'){
    const e=bdEffective(bdPanel());if(bdUI.kind==='color')return Object.keys(e.effects).filter(id=>bdEffectRow(id)?.group==='色調').length;
    if(bdUI.kind==='effects')return Object.keys(e.effects).filter(id=>bdEffectRow(id)?.group!=='色調').length;
@@ -184,7 +184,7 @@ function selectionUICompact(dialog,head){
  }
  const nativeFooter=dialog.querySelector('#horrorDialogFooter');if(nativeFooter&&nativeFooter.parentElement!==foot){nativeFooter.classList.add('selectionFootNative');foot.insertBefore(nativeFooter,foot.querySelector('button'))}
  for(const hint of dialog.querySelectorAll(':scope>p.small'))if(/^(複数選択できます。選択中の内容は人物カードに表示されます。|選択済みはカードに表示され、×で解除できます。|色見本を選ぶと、対応する英語タグを使います。)$/.test(hint.textContent.trim()))hint.classList.add('selectionOldHint');
- const count=selectionUICount(dialog),text=count===null?(nativeFooter?.querySelector('button')?.textContent==='保存する'?'保存するまで変更は未確定':'設定内容を編集中'):count+'件選択中',status=foot.querySelector('.selectionStatus');if(status.textContent!==text)status.textContent=text;
+ const count=selectionUICount(dialog),text=count===null?(nativeFooter?.querySelector('button')?.textContent==='保存する'?'保存するまで変更は未確定':'設定内容を編集中'):count+'件選択中',status=foot.querySelector('.selectionStatus');if(status.textContent!==text)status.textContent=text;cxRefresh(dialog,head,foot);
 }
 
 function selectionUIRefresh(dialog){
@@ -205,22 +205,22 @@ function selectionUIRefresh(dialog){
  const palette=dialog.id==='colorPaletteDialog'||dialog.matches('.option-editor')&&!!dialog.querySelector('.palette-grid,.palette-types,.wardrobe-editor');dialog.classList.toggle('selectionPalette',palette);
 
  const lists=[...dialog.querySelectorAll(selectionUILists)],list=lists.find(el=>!el.hidden&&!el.classList.contains('uiOff')&&(typeof el.checkVisibility==='function'?el.checkVisibility():el.getClientRects().length>0&&getComputedStyle(el).visibility!=='hidden'));
- const structured=dialog.querySelector('#poseComposeTabs:not([hidden])')||dialog.classList.contains('adultDisplayDialog')||dialog.id==='backgroundDesignDialog'&&!dialog.querySelector('#bdSearch');
+ const structured=sxUi.structured(dialog)||(dialog.classList.contains('adultDisplayDialog')&&sxUi.kind(dialog)!=='grouped')||dialog.id==='backgroundDesignDialog'&&!dialog.querySelector('#bdSearch');
  const canSwitch=!!list&&!structured&&!palette;for(const prior of dialog.querySelectorAll('.selectionCandidates'))if(prior!==list||!canSwitch)prior.classList.remove('selectionCandidates');if(canSwitch)list.classList.add('selectionCandidates');
- dialog.classList.toggle('selectionListMode',canSwitch&&selectionUIView==='list');dialog.classList.toggle('selectionCardMode',canSwitch&&selectionUIView==='cards');
+ const view=(cxEnabled(dialog)||sxUi.kind(dialog))?fvUi.view(dialog):selectionUIView;dialog.classList.toggle('selectionListMode',canSwitch&&view==='list');dialog.classList.toggle('selectionCardMode',canSwitch&&view!=='list');
  for(const bar of dialog.querySelectorAll('.selectionView'))bar.hidden=!canSwitch;
  if(!list||structured||palette){selectionUICompact(dialog,head);return;}
  let bar=dialog.querySelector('.selectionView');
  if(!bar){
   bar=document.createElement('div');bar.className='selectionView';bar.setAttribute('role','group');bar.setAttribute('aria-label','候補の表示形式');
   const label=document.createElement('span');label.className='selectionViewLabel';label.textContent='表示';bar.append(label);
-  for(const [mode,name]of [['list','一覧'],['cards','カード']]){
+  for(const [mode,name]of [['list','一覧'],...(['simpleSelectionDialog','personChoiceDialog','backgroundDesignDialog'].includes(dialog.id)?[['compact','コンパクト']]:[]),['cards','カード']]){
    const button=document.createElement('button');button.type='button';button.className='selectionViewButton';button.dataset.selectionView=mode;button.textContent=name;button.setAttribute('aria-label','候補を'+name+'で表示');
-   button.onclick=()=>{selectionUIView=mode;for(const open of selectionUIOpen)selectionUIRefresh(open)};bar.append(button);
+   button.onclick=()=>{if(cxEnabled(dialog)||sxUi.kind(dialog))cxView=mode;else selectionUIView=mode;for(const open of selectionUIOpen)selectionUIRefresh(open)};bar.append(button);
   }
   list.before(bar);
  }
- bar.hidden=false;for(const button of bar.querySelectorAll('button'))button.setAttribute('aria-pressed',String(button.dataset.selectionView===selectionUIView));
+ bar.hidden=false;if(bar.querySelector('[data-selection-view=compact]'))fvUi.modes(dialog,bar,view);else for(const button of bar.querySelectorAll('button'))button.setAttribute('aria-pressed',String(button.dataset.selectionView===view));
  selectionUICompact(dialog,head);
 }
 function selectionUIEnhance(dialog){
@@ -229,19 +229,35 @@ function selectionUIEnhance(dialog){
  let state=selectionUIStates.get(dialog);
  if(!state){
   let pending=false;
-  const refresh=()=>{if(pending||!dialog.open)return;pending=true;queueMicrotask(()=>{pending=false;if(dialog.open)selectionUIRefresh(dialog)})};
+  const refresh=()=>{
+   if(pending||!dialog.open)return;
+   pending=true;queueMicrotask(()=>{
+    pending=false;if(!dialog.open)return;
+    if(dialog.id==='choiceDialog'&&activeChoiceKey==='character'&&dialog===document.getElementById('choiceDialog')&&$('choiceDialogChoices').classList.contains('selectionCandidates')){
+     const status=dialog.querySelector(':scope>.selectionFoot .selectionStatus');
+     if(status){const text=selectionUICount(dialog)+'件選択中';if(status.textContent!==text)status.textContent=text;cxRefresh(dialog,dialog.querySelector(".selectionHead"),status.parentElement);return}
+    }
+    selectionUIRefresh(dialog)
+   })
+  };
   const observer=new MutationObserver(records=>{
    // Ignore our own status/layout mutations; watch native redraws and selected labels.
-   if(records.some(r=>!r.target.closest?.('.selectionFoot')&&!(r.target.closest?.('.selectionSettingsBody')&&[...r.addedNodes,...r.removedNodes].every(n=>n.nodeType===Node.ELEMENT_NODE&&n.matches('.selectionView,.candidateCategoryMenu,.bdFooter')))))refresh();
+   if(records.some(r=>!r.target.closest?.('.selectionFoot,.slSketch')&&!(r.target.closest?.('.selectionSettingsBody')&&[...r.addedNodes,...r.removedNodes].every(n=>n.nodeType===Node.ELEMENT_NODE&&n.matches('.selectionView,.candidateCategoryMenu,.bdFooter')))))refresh();
   });
   state={observer,settingsOpen:false};selectionUIStates.set(dialog,state);
   dialog.addEventListener('input',refresh);dialog.addEventListener('change',refresh);dialog.addEventListener('click',refresh);
   dialog.addEventListener('pointerdown',e=>{const menu=dialog.querySelector('.selectionSettings[open]');if(menu&&!menu.contains(e.target)){menu.open=false;state.settingsOpen=false}});
-  dialog.addEventListener('cancel',e=>{const menu=dialog.querySelector('.selectionSettings[open]');if(menu){e.preventDefault();menu.open=false;state.settingsOpen=false;menu.querySelector('summary').focus()}});
-  dialog.addEventListener('close',()=>{if(dialog.open)return;observer.disconnect();selectionUIOpen.delete(dialog);state.settingsOpen=false;const menu=dialog.querySelector('.selectionSettings');if(menu)menu.open=false});
+  dialog.addEventListener('cancel',e=>{if(dialog.classList.contains('cxExpanded')&&!dialog.querySelector('.selectionSettings[open]')){e.preventDefault();dialog.querySelector('.cxSummary')?.click();return}const menu=dialog.querySelector('.selectionSettings[open]');if(menu){e.preventDefault();menu.open=false;state.settingsOpen=false;menu.querySelector('summary').focus()}});
+  dialog.addEventListener('close',()=>{if(dialog.open)return;observer.disconnect();sxUi.closed(dialog);cxReset(dialog);selectionUIOpen.delete(dialog);state.settingsOpen=false;const menu=dialog.querySelector('.selectionSettings');if(menu)menu.open=false});
  }
- state.observer.observe(dialog,{childList:true,subtree:true});selectionUIRefresh(dialog);
- queueMicrotask(()=>{if(dialog.open)selectionUIRefresh(dialog)});
+ if(dialog.id==='choiceDialog'&&activeChoiceKey==='character'||dialog.id==='personChoiceDialog'&&!dialog.classList.contains('adultDisplayDialog')&&!activePersonPicker?.atomicPose){
+  state.observer.disconnect();
+  selectionUIRefresh(dialog);
+  state.observer.observe(dialog,{childList:true,subtree:true});
+ }else{
+  state.observer.observe(dialog,{childList:true,subtree:true});selectionUIRefresh(dialog);
+  queueMicrotask(()=>{if(dialog.open)selectionUIRefresh(dialog)});
+ }
 }
 const selectionUIShowModalBefore=HTMLDialogElement.prototype.showModal;
 HTMLDialogElement.prototype.showModal=function(...args){

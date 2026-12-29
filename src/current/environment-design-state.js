@@ -1,6 +1,7 @@
 // Optional environmental design. Loaded before afBootstrap so imports and
 // interrupted commits receive the same validation as ordinary working state.
 let environmentDesign;
+var vistaUI;
 const bdLayerNames={foreground:'前景',middle:'中景',distant:'遠景'};
 const bdViews={subject:'人物中心',balanced:'人物と風景',landscape:'風景中心','landscape-only':'風景のみ'};
 const bdViewTags={subject:'subject-focused composition with supporting scenery',balanced:'balanced composition of subjects and scenery',landscape:'environment-focused composition','landscape-only':'scenery only, no people, no creatures'};

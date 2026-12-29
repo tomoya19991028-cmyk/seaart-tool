@@ -183,6 +183,11 @@
     {
       "id": null,
       "type": "",
+      "source": "src/current/fluid-combinations.js"
+    },
+    {
+      "id": null,
+      "type": "",
       "source": "src/current/japanese-lettering.js"
     },
     {
@@ -211,6 +216,46 @@
         "src/current/ui-fast-workbench.js",
         "src/current/selection-dialog-ui.js"
       ]
+    },
+    {
+      "id": "saTrialScript",
+      "type": "",
+      "source": "src/current/creator-tools.js",
+      "suffix": "\n"
+    },
+    {
+      "id": "saCardUIScript",
+      "type": "",
+      "source": "src/current/card-controls.js",
+      "suffix": "\n"
+    },
+    {
+      "id": "fvCards",
+      "type": "",
+      "source": "src/current/portrait-options.js",
+      "suffix": "\n\n"
+    },
+    {
+      "id": "sxCards",
+      "type": "",
+      "source": "src/current/character-panels.js",
+      "suffix": "\n"
+    },
+    {
+      "id": "slVisualCode",
+      "type": "",
+      "source": "src/current/dress-up.js"
+    },
+    {
+      "id": null,
+      "type": "",
+      "source": "src/current/body-studio.js",
+      "trimFinalNewline": true
+    },
+    {
+      "id": null,
+      "type": "",
+      "source": "src/current/scene-studio.js"
     }
   ],
   "managedJS": [
@@ -237,5 +282,6 @@
     "src/horror-auto-definitions.json"
   ],
   "upstreamUIFastR5SHA256": "6b2743e2c088811f9e7e2ff6c10eb7f146479ad7edbed355f7476695c1f5107f",
-  "upstreamMangaOutfitsSHA256": "2b89b0dffd63a5037ec0f6d5c068e2a226fee5c2a9cf6efa5b470c1f61cdd2eb"
+  "upstreamMangaOutfitsSHA256": "2b89b0dffd63a5037ec0f6d5c068e2a226fee5c2a9cf6efa5b470c1f61cdd2eb",
+  "upstreamSceneActionSHA256": "ae05ddb9a5a27b7d341533d03f534e6b357a045e8c44f37d8b5e7120a6d8a8de"
 }

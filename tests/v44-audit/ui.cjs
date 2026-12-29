@@ -46,10 +46,16 @@ const {launch,pageFor,startServer,suite,assert}=require('./helpers.cjs');
   await s.test('UI-hair-nine-modes-colors-and-eye-isolation',async()=>{
    await fixture();await p.locator('#personTabs button[data-group="colors"]').first().click();await p.locator('#profiles [data-color-kind="hair"] .colorCardLaunch').first().click();
    assert.deepEqual(await p.locator('#colorPaletteModes .paletteModeRow').evaluateAll(n=>n.map(x=>x.children.length)),[5,4]);
-   await p.locator('[data-palette-mode="tips"]').click();
+   const pickMode=async mode=>{
+    await p.locator('#colorPaletteDialog [aria-controls="colorPaletteModes"]').click();
+    assert.equal(await p.locator('#colorPaletteModes [data-palette-mode]').count(),9);
+    await p.locator('[data-palette-mode="'+mode+'"]').click();
+    assert.equal(await p.locator('[data-palette-mode="'+mode+'"]').getAttribute('aria-pressed'),'true');
+   };
+   await pickMode('tips');
    const sample=await p.locator('#colorPaletteChoices button').allTextContents();assert(sample.length>5);
    const id=await p.evaluate(()=>{const a=catalog.hairColor.find(r=>r.value==='blue hair'),b=catalog.hairColor.find(r=>r.value==='pink hair');profiles[uiOwner].hairPrimary=a.id;profiles[uiOwner].hairSecondary=b.id;renderColorPalette();return [a.id,b.id]});
-   for(const mode of ['ombre','split','tips'])await p.locator('[data-palette-mode="'+mode+'"]').click();
+   for(const mode of ['ombre','split','tips'])await pickMode(mode);
    assert.deepEqual(await p.evaluate(()=>[profiles[uiOwner].hairPrimary,profiles[uiOwner].hairSecondary]),id);
    await p.evaluate(()=>$('colorPaletteDialog').close());await p.locator('#profiles [data-color-kind="eye"] .colorCardLaunch').first().click();
    assert.equal(await p.locator('#colorPaletteModes .paletteModeRow').count(),0);await p.evaluate(()=>$('colorPaletteDialog').close());
@@ -76,7 +82,7 @@ const {launch,pageFor,startServer,suite,assert}=require('./helpers.cjs');
    await fixture();await p.locator('#profiles .skinCardLaunch').first().click();
    assert.equal(await p.locator('[data-skin-value]').count(),37);await p.locator('[data-skin-value="blue skin"]').click();
    assert.deepEqual(await p.evaluate(()=>asList(profiles[uiOwner].detail.skinColor)),['blue skin']);
-   await p.locator('#personChoiceChoices .personSelectedRemove').click();assert.deepEqual(await p.evaluate(()=>asList(profiles[uiOwner].detail.skinColor)),[]);
+   await p.locator('#personChoiceDialog .cxSummary').click();await p.locator('#personChoiceDialog .cxTray .pickedRemove').click();assert.deepEqual(await p.evaluate(()=>asList(profiles[uiOwner].detail.skinColor)),[]);
    await p.evaluate(()=>{for(const d of document.querySelectorAll('dialog[open]'))d.close();$('undoOpen').click()});assert.deepEqual(await p.evaluate(()=>asList(profiles[uiOwner].detail.skinColor)),['blue skin']);return {palette:37,selectionAndRemoval:true,Undo:true};
   });
   for(const size of [{width:320,height:640},{width:360,height:740},{width:393,height:800},{width:412,height:915},{width:844,height:390},{width:1280,height:900},{width:393,height:800,font:2},{width:393,height:400,font:1.5}]){

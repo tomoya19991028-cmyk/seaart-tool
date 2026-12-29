@@ -1,6 +1,6 @@
 window.wbPerformanceMode=true;
 let wbBootCompleted=false,wbBootFailed=false;
-function wbBootError(e){if(wbBootCompleted||e.type==='error'&&e.target!==window)return;wbBootFailed=true;const screen=document.getElementById('wbBootScreen');screen.setAttribute('role','alert');document.getElementById('wbBootMessage').textContent='起動に失敗しました。再読み込みしてください。';document.getElementById('wbBootReload').hidden=false}
+function wbBootError(e){if(wbBootCompleted||e.type==='error'&&e.target!==window)return;wbBootFailed=true;const screen=document.getElementById('wbBootScreen');screen.setAttribute('role','alert');document.getElementById('wbBootMessage').textContent='起動に失敗しました。再読み込みしてください。';const msg=document.getElementById('wbBootMessage');if(!screen.dataset.fault){screen.dataset.fault='1';const info=document.createElement('small');info.style.cssText='max-width:90vw;overflow-wrap:anywhere';info.textContent='エラー '+(e.lineno||'–')+' / '+(e.error?.name||e.reason?.name||'Error')+' '+String(e.message||e.reason?.message||'').slice(0,110);screen.append(info)}document.getElementById('wbBootReload').hidden=false}
 window.addEventListener('error',wbBootError);window.addEventListener('unhandledrejection',wbBootError);
 document.getElementById('wbBootMessage').textContent='準備中…';document.getElementById('wbBootReload').onclick=()=>location.reload();
 function wbCompleteBoot(){if(wbBootFailed)return;wbBootCompleted=true;document.getElementById('wbBootScreen').hidden=true;window.removeEventListener('error',wbBootError);window.removeEventListener('unhandledrejection',wbBootError)}
@@ -63,7 +63,7 @@ function psApplyCaptured(ref,source,record,scope){
  if(scope==='appearance'){
   for(const [field,mode]of [['hairMode',source.hair.mode],['eyeMode',source.eyes.mode]])afAssert(structuralBuiltin[field].some(r=>r[0]===mode)&&!maIsHidden('structural:'+field,mode),'色モードが不正または非表示です');
   afAssert(source.hair.mode==='single'||source.hair.primary&&source.hair.secondary,'2色髪の色が不足しています');afAssert(source.eyes.mode!=='odd'||source.eyes.left&&source.eyes.right,'左右の目色が不足しています');
-  for(const [key,field,value]of [['hairPrimary','hairColor',source.hair.primary],['hairSecondary','hairColor',source.hair.secondary],['eyeLeft','eyeColor',source.eyes.left],['eyeRight','eyeColor',source.eyes.right]])next[key]=value?existing(field,value):'';
+  for(const [key,field,value]of [['hairPrimary','hairColor',source.hair.primary],['hairSecondary','hairColor',source.hair.secondary],['hairTertiary','hairColor',source.hair.tertiary],['eyeLeft','eyeColor',source.eyes.left],['eyeRight','eyeColor',source.eyes.right]])next[key]=value?existing(field,value):'';
   next.hairColor=next.hairPrimary;next.hairMode=source.hair.mode;next.eyeColor=next.eyeLeft;next.eyeMode=source.eyes.mode;next.hairStyle=source.hairStyle.map(v=>existing('hairStyle',v));next.colorWeights=afCopy(source.weights?.colorWeights||{});
  }else{
   next.outfit=source.outfit.map(v=>existing('outfit',v));
